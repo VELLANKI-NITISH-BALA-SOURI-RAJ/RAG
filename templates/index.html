@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NotebookLM - Grounded Study Guide</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    
+    <!-- Lucide Icons (CDN) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Marked.js for Markdown parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Mermaid.js for Vector Flowcharts -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        
+        <!-- Premium Google-style NotebookLM App Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <div class="header-logo">
+                    <div class="logo-circle">
+                        <i data-lucide="wind" class="logo-icon"></i>
+                    </div>
+                    <span class="logo-text" id="notebook-title" contenteditable="true">Untitled Notebook</span>
+                    <span class="shared-badge">
+                        <i data-lucide="link"></i> Shared
+                    </span>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <button class="btn-create-notebook">
+                    <i data-lucide="plus"></i> Create notebook
+                </button>
+
+                <div class="user-avatar">N</div>
+            </div>
+        </header>
+
+        <!-- Main Workspace Grid: Three Columns side-by-side -->
+        <main class="workspace-grid-three-col">
+            
+            <!-- COLUMN 1: Sources Panel (Left Column) -->
+            <aside class="workspace-column panel-left" id="panel-sources">
+                <div class="column-header">
+                    <span>Sources</span>
+                    <button class="btn-icon-collapse" title="Collapse Sources">
+                        <i data-lucide="sidebar"></i>
+                    </button>
+                </div>
+                
+                <!-- Add Source upload trigger button -->
+                <label for="file-uploader" class="upload-btn">
+                    <i data-lucide="plus"></i> Add sources
+                </label>
+                <input type="file" id="file-uploader" accept=".md,.txt,.pdf,.docx" style="display: none;">
+
+                <!-- Search box -->
+                <div class="sources-search-container">
+                    <div class="search-input-wrapper">
+                        <i data-lucide="search" class="search-icon"></i>
+                        <input type="text" placeholder="Search the web for new sources">
+                        <i data-lucide="plus" class="search-add-icon"></i>
+                    </div>
+                    <div class="search-options-pills">
+                        <span class="search-pill active"><i data-lucide="globe"></i> Web</span>
+                        <span class="search-pill"><i data-lucide="zap"></i> Fast Research</span>
+                    </div>
+                </div>
+
+                <!-- Select All Control -->
+                <div class="select-all-container">
+                    <span class="btn-select-all" id="btn-select-all-sources">Select all</span>
+                    <input type="checkbox" id="select-all-checkbox" checked>
+                </div>
+                
+                <!-- Sources items list -->
+                <div class="sources-list-container">
+                    <div id="empty-sources-message" class="empty-state">
+                        <i data-lucide="file-plus" class="empty-icon"></i>
+                        <p>No sources uploaded</p>
+                        <p class="empty-subtitle">Add documents to get started</p>
+                    </div>
+                    <div class="sources-list" id="sources-list-el">
+                        <!-- Dynamic source items render here -->
+                    </div>
+                </div>
+            </aside>
+
+            <!-- COLUMN 2: Chat Panel (Center Column) -->
+            <section class="workspace-column panel-center" id="panel-chat">
+                <div class="column-header">
+                    <span>Chat</span>
+                    <div class="chat-header-actions">
+                        <button class="chat-header-btn"><i data-lucide="sliders"></i></button>
+                        <button class="chat-header-btn"><i data-lucide="more-vertical"></i></button>
+                    </div>
+                </div>
+
+                <div class="chat-history-container">
+                    <div class="chat-history" id="chat-history-el">
+                        <!-- Date header -->
+                        <div class="chat-date-divider">Today &bull; 6:37 PM</div>
+                        
+                        <!-- Bot intro message -->
+                        <div class="chat-bubble ai-message">
+                            <div class="avatar"><i data-lucide="wind"></i></div>
+                            <div class="message-content">
+                                <div class="text-body">
+                                    <p>Welcome to **NotebookLM**!</p>
+                                    <p>Ask any questions based on your loaded source documents. I will compile responses strictly grounded in your files, including verifiable interactive citation numbers referencing specific paragraphs.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Suggestion Prompts helpers above chat bar -->
+                <div class="chat-suggestions-bar" id="suggestions-bar">
+                    <div class="suggestion-pill" data-prompt="Create a brief Study Guide summary of these documents.">Create Study Guide</div>
+                    <div class="suggestion-pill" data-prompt="What are the five key insights or takeaways from the active sources?">Key Insights</div>
+                    <div class="suggestion-pill" data-prompt="Draft a FAQ list based on these source materials.">Draft FAQ</div>
+                </div>
+
+                <!-- Center Rounded Pill Input bar -->
+                <div class="chat-input-container">
+                    <div class="chat-input-bar">
+                        <textarea id="chat-input" placeholder="Ask a question or create something" rows="1"></textarea>
+                        <div class="chat-input-right-controls">
+                            <span class="source-count-badge" id="source-count-badge">0 sources</span>
+                            <button class="btn-send disabled" id="btn-send-message" disabled>
+                                <i data-lucide="arrow-up" style="width: 16px; height:16px;"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- COLUMN 3: Studio Panel (Right Column) -->
+            <aside class="workspace-column panel-right-studio" id="panel-studio">
+                <div class="column-header">
+                    <span>Studio</span>
+                    <button class="btn-icon-collapse" title="Collapse Studio">
+                        <i data-lucide="sidebar"></i>
+                    </button>
+                </div>
+
+                <div class="studio-scrollable-area">
+                    <!-- Grid of Studio Options -->
+                    <div class="studio-cards-grid" style="grid-template-columns: 1fr; margin-bottom: 1rem;">
+                        
+                        <!-- Mind Map Card (Interactive Flowchart) -->
+                        <div class="studio-feature-card pink-theme" id="card-flowchart-overview" style="background-color: #fdf2f8; border-color: rgba(219, 39, 119, 0.12);">
+                            <div class="feature-card-left">
+                                <div class="feature-icon" style="background-color: rgba(219, 39, 119, 0.08); color: #db2777; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center;"><i data-lucide="network"></i></div>
+                                <div class="feature-info" style="display: flex; flex-direction: column; margin-left: 0.65rem;">
+                                    <h4 style="font-size: 0.78rem; font-weight: 700; color: var(--text-primary);">Flowchart Visualizer</h4>
+                                    <p style="font-size: 0.65rem; color: var(--text-muted);">Gemini AI visual flowchart</p>
+                                </div>
+                            </div>
+                            <div class="feature-card-right">
+                                <i data-lucide="chevron-right" class="caret-icon" style="width: 14px; height: 14px; color: var(--text-muted);"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Active Briefing Box Container -->
+                    <div class="briefing-box-container">
+                        <h4 class="briefing-section-title"><i data-lucide="sparkles" style="width:12px; height:12px; vertical-align:middle; color:var(--primary);"></i> Briefing Overview</h4>
+                        <div class="briefing-scroll-box">
+                            <div id="briefing-empty-state" class="empty-state">
+                                <i data-lucide="book-open" class="empty-icon"></i>
+                                <p>Select a source to view summary</p>
+                            </div>
+                            <div id="briefing-loading-state" class="loading-state hidden">
+                                <div class="spinner"></div>
+                                <p>Loading briefing summary...</p>
+                            </div>
+                            <div id="briefing-content" class="briefing-content hidden">
+                                <h4 class="note-title" id="briefing-doc-title" style="margin-bottom:0.4rem;">Doc Summary</h4>
+                                <p id="briefing-summary" class="briefing-summary"></p>
+                                
+                                <h4 class="note-title" style="margin-bottom:0.4rem; font-size:0.8rem;"><i data-lucide="check-square" style="width:12px; height:12px; vertical-align:middle;"></i> Key Takeaways</h4>
+                                <ul id="briefing-takeaways" class="bullet-list"></ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lower Section: Created/Saved Guides List -->
+                    <div class="notes-section-deck">
+                        <div class="notes-section-header">
+                            <h2>Guides & Study Materials</h2>
+                        </div>
+                        
+
+                        <!-- Saved dynamic Notes cards -->
+                        <div class="dynamic-notes-deck">
+                            <div class="dynamic-notes-header">
+                                <h3>Saved Notes</h3>
+                            </div>
+                            <div class="notes-container">
+                                <div id="notes-empty-state" class="empty-state">
+                                    <i data-lucide="pencil-line" class="empty-icon"></i>
+                                    <p>No notes pinned yet</p>
+                                    <p class="empty-subtitle">Save insights from the chat to pin note cards.</p>
+                                </div>
+                                <div class="notes-grid" id="notes-grid-el">
+                                    <!-- Dynamic notes cards render here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Floating "+ Add note" button inside Studio -->
+                <button class="btn-add-note-floating" id="btn-add-note" title="Add note card">
+                    <i data-lucide="pencil"></i> Add note
+                </button>
+            </aside>
+
+            <!-- Floating Sidebar Citation Excerpt drawer (Overlays the active area) -->
+            <div class="citation-peek-drawer hidden" id="citation-drawer">
+                <div class="drawer-header">
+                    <h4>Citation Excerpt Reference</h4>
+                    <button class="close-drawer-btn" id="btn-close-drawer">
+                        <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+                    </button>
+                </div>
+                <div class="citation-meta">
+                    <span class="meta-tag"><span id="citation-source-name">Source</span></span>
+                    <span class="meta-tag">Similarity: <span id="citation-relevance-score">95%</span></span>
+                </div>
+                <blockquote class="citation-excerpt" id="citation-excerpt-text">
+                    Excerpt text...
+                </blockquote>
+            </div>
+
+        </main>
+        
+        <!-- File Reader screen modal -->
+        <div class="modal hidden" id="preview-modal">
+            <div class="modal-backdrop" id="preview-modal-backdrop"></div>
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h3 id="modal-doc-title">Document Reader</h3>
+                    <div class="modal-actions">
+                        <div class="modal-search">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="modal-search-input" placeholder="Search document...">
+                        </div>
+                        <button class="close-modal-btn" id="btn-close-modal">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-body" id="modal-doc-content">
+                    <!-- Text preview -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Flowchart Modal Container -->
+        <div class="modal hidden" id="flowchart-modal">
+            <div class="modal-backdrop" id="flowchart-modal-backdrop"></div>
+            <div class="modal-box" style="width: 75vw; height: 80vh;">
+                <div class="modal-header">
+                    <h3 style="font-family:'Outfit'; font-weight:700;"><i data-lucide="network" style="width:18px; height:18px; vertical-align:middle; color:var(--primary); margin-right:0.4rem;"></i>Gemini Flowchart Visualizer</h3>
+                    <div class="modal-actions">
+                        <button class="btn btn-primary" id="btn-flowchart-download" style="background-color:var(--primary); border:none; color:white; padding:0.45rem 1rem; border-radius:100px; font-family:'Outfit'; font-weight:600; font-size:0.78rem; display:flex; align-items:center; gap:0.35rem; cursor:pointer;">
+                            <i data-lucide="download" style="width:12px; height:12px;"></i> Export as Image (PNG)
+                        </button>
+                        <button class="close-modal-btn" id="btn-close-flowchart-modal" style="background:none; border:none; color:var(--text-muted); cursor:pointer;">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-body" style="background-color:#fafafa; display:flex; align-items:center; justify-content:center; position:relative; overflow:auto; padding:2rem;">
+                    <div id="flowchart-renderer" class="mermaid" style="width:100%; display:flex; justify-content:center; align-items:center;">
+                        <!-- SVG renders here -->
+                    </div>
+                    <div id="flowchart-loading" class="loading-state hidden" style="position:absolute; width:100%; height:100%; background:rgba(255,255,255,0.85); display:flex; align-items:center; justify-content:center; flex-direction:column; gap:0.5rem; left:0; top:0; z-index:10;">
+                        <div class="spinner"></div>
+                        <p style="font-family:'Outfit'; font-weight:600; font-size:0.85rem; color:var(--text-primary);">Gemini compiling flowchart diagram...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide Deck Modal -->
+        <div class="modal hidden" id="slides-modal">
+            <div class="modal-backdrop" id="slides-modal-backdrop"></div>
+            <div class="modal-box" style="width: 70vw; height: 75vh;">
+                <div class="modal-header">
+                    <h3 style="font-family:'Outfit'; font-weight:700;"><i data-lucide="presentation" style="width:18px; height:18px; vertical-align:middle; color:#b7791f; margin-right:0.4rem;"></i>Interactive Slide Deck</h3>
+                    <div class="modal-actions">
+                        <button class="close-modal-btn" id="btn-close-slides-modal">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-body" style="background-color:#1e293b; display:flex; flex-direction:column; padding:0; overflow:hidden;">
+                    <!-- Slide display area -->
+                    <div class="slide-viewer" style="flex-grow:1; display:flex; align-items:center; justify-content:center; padding:3rem; position:relative; color:#f8fafc; text-align:center;">
+                        <div id="slide-content-container" style="max-width:800px; width:100%; transition: opacity var(--transition-normal);">
+                            <!-- Active slide structure goes here dynamically -->
+                        </div>
+                    </div>
+                    <!-- Slide footer controls -->
+                    <div class="slide-controls" style="background:#0f172a; padding:1rem 2rem; display:flex; justify-content:space-between; align-items:center; border-top:1px solid rgba(255,255,255,0.05); color:#94a3b8; font-size:0.8rem;">
+                        <button id="btn-slide-prev" class="player-btn" style="background:rgba(255,255,255,0.05); color:white; box-shadow:none;"><i data-lucide="chevron-left"></i></button>
+                        <span id="slide-progress-indicator" style="font-family:'Outfit'; font-weight:600;">Slide 1 of 5</span>
+                        <button id="btn-slide-next" class="player-btn" style="background:rgba(255,255,255,0.05); color:white; box-shadow:none;"><i data-lucide="chevron-right"></i></button>
+                    </div>
+                    <!-- Speaker notes drawer -->
+                    <div class="slide-speaker-notes" style="background:#1e293b; padding:1.25rem 2rem; border-top:1px solid rgba(255,255,255,0.08); max-height:120px; overflow-y:auto; color:#cbd5e1; font-size:0.78rem; line-height:1.45;">
+                        <h5 style="color:#f8fafc; font-family:'Outfit'; font-weight:700; margin-bottom:0.25rem;"><i data-lucide="pencil-line" style="width:12px; height:12px; vertical-align:middle; margin-right:0.2rem;"></i>Presenter Notes</h5>
+                        <p id="slide-notes-text">Notes...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Video Overview Modal -->
+        <div class="modal hidden" id="video-modal">
+            <div class="modal-backdrop" id="video-modal-backdrop"></div>
+            <div class="modal-box" style="width: 70vw; height: 75vh;">
+                <div class="modal-header">
+                    <h3 style="font-family:'Outfit'; font-weight:700;"><i data-lucide="video" style="width:18px; height:18px; vertical-align:middle; color:#16a34a; margin-right:0.4rem;"></i>Interactive Video Simulator</h3>
+                    <div class="modal-actions">
+                        <button class="close-modal-btn" id="btn-close-video-modal">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-body" style="background-color:#000000; display:flex; flex-direction:column; padding:0; overflow:hidden; position:relative;">
+                    <!-- Video Stage -->
+                    <div class="video-stage" style="flex-grow:1; display:flex; justify-content:center; align-items:center; gap:3rem; padding:2rem; background:linear-gradient(135deg, #1e293b 0%, #0f172a 100%);">
+                        <!-- Host A Avatar -->
+                        <div class="avatar-card host-a-avatar" style="display:flex; flex-direction:column; align-items:center; gap:0.5rem;">
+                            <div class="video-avatar-circle host-a-voice" id="avatar-a" style="width:80px; height:80px; border-radius:50%; background:#4f46e5; border:4px solid transparent; display:flex; align-items:center; justify-content:center; color:white; font-size:1.8rem; font-weight:bold; transition:all 0.15s ease;">A</div>
+                            <span style="color:#94a3b8; font-size:0.75rem; font-weight:600; font-family:'Outfit';">Host A (AI)</span>
+                        </div>
+                        <!-- Screen graphic visualizer -->
+                        <div class="video-graphic-visualizer" style="width:260px; height:160px; border-radius:12px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.08); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#cbd5e1; text-align:center; padding:1rem; font-size:0.75rem;">
+                            <i data-lucide="sparkles" style="width:24px; height:24px; color:#10b981; margin-bottom:0.5rem; animation:pulse 2s infinite;"></i>
+                            <div id="video-visual-text" style="font-weight:600; font-family:'Outfit';">Visual Presentation Concept</div>
+                        </div>
+                        <!-- Host B Avatar -->
+                        <div class="avatar-card host-b-avatar" style="display:flex; flex-direction:column; align-items:center; gap:0.5rem;">
+                            <div class="video-avatar-circle host-b-voice" id="avatar-b" style="width:80px; height:80px; border-radius:50%; background:#0d9488; border:4px solid transparent; display:flex; align-items:center; justify-content:center; color:white; font-size:1.8rem; font-weight:bold; transition:all 0.15s ease;">B</div>
+                            <span style="color:#94a3b8; font-size:0.75rem; font-weight:600; font-family:'Outfit';">Host B (AI)</span>
+                        </div>
+                    </div>
+                    <!-- Floating Closed Captions subtitle -->
+                    <div class="video-captions-overlay" style="position:absolute; bottom:60px; left:5%; width:90%; background:rgba(0,0,0,0.75); backdrop-filter:blur(4px); padding:0.75rem 1.5rem; border-radius:8px; border:1px solid rgba(255,255,255,0.1); color:#ffffff; text-align:center; font-family:'Outfit'; font-weight:500; font-size:0.88rem; min-height:45px;">
+                        <span id="video-subtitle-text">Click Play to start Video Overview</span>
+                    </div>
+                    <!-- Player Controls Bar -->
+                    <div class="video-player-controls" style="background:#111; padding:0.75rem 1.5rem; display:flex; align-items:center; gap:1rem; border-top:1px solid rgba(255,255,255,0.05);">
+                        <button class="player-btn" id="btn-video-play" style="background:var(--primary); width:32px; height:32px;"><i data-lucide="play" style="width:14px; height:14px;"></i></button>
+                        <button class="player-btn" id="btn-video-stop" style="background:rgba(255,255,255,0.05); color:white; width:32px; height:32px; box-shadow:none;"><i data-lucide="square" style="width:12px; height:12px;"></i></button>
+                        <div class="video-progress-container" style="flex-grow:1; display:flex; flex-direction:column; gap:0.15rem;">
+                            <div class="timeline-bar" style="background:rgba(255,255,255,0.1); height:4px;">
+                                <div class="timeline-progress" id="video-progress" style="background:#16a34a; width:0%;"></div>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; font-size:0.6rem; color:#888;">
+                                <span id="video-time-cur">00:00</span>
+                                <span id="video-time-total">--:--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reports Modal -->
+        <div class="modal hidden" id="reports-modal">
+            <div class="modal-backdrop" id="reports-modal-backdrop"></div>
+            <div class="modal-box" style="width: 65vw; height: 80vh;">
+                <div class="modal-header">
+                    <h3 style="font-family:'Outfit'; font-weight:700;"><i data-lucide="file-spreadsheet" style="width:18px; height:18px; vertical-align:middle; color:#78716c; margin-right:0.4rem;"></i>Grounded Research Report</h3>
+                    <div class="modal-actions">
+                        <button class="btn btn-primary" id="btn-report-print" style="background-color:rgba(0,0,0,0.04); border:1px solid rgba(0,0,0,0.1); color:var(--text-primary); padding:0.45rem 1rem; border-radius:100px; font-family:'Outfit'; font-weight:600; font-size:0.78rem; display:flex; align-items:center; gap:0.35rem; cursor:pointer;">
+                            <i data-lucide="printer" style="width:12px; height:12px;"></i> Print Report
+                        </button>
+                        <button class="close-modal-btn" id="btn-close-reports-modal">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-body" style="background-color:#ffffff; padding:2.5rem; color:var(--text-primary); line-height:1.65; font-size:0.88rem; overflow-y:auto;" id="report-rendered-markdown">
+                    <!-- Markdown parses and renders here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Flashcards Modal -->
+        <div class="modal hidden" id="flashcards-modal">
+            <div class="modal-backdrop" id="flashcards-modal-backdrop"></div>
+            <div class="modal-box" style="width: 50vw; height: 65vh; max-width:650px;">
+                <div class="modal-header">
+                    <h3 style="font-family:'Outfit'; font-weight:700;"><i data-lucide="copy" style="width:18px; height:18px; vertical-align:middle; color:#ea580c; margin-right:0.4rem;"></i>Studio Flashcards</h3>
+                    <div class="modal-actions">
+                        <span style="font-size:0.75rem; font-weight:600; color:var(--text-muted);" id="flashcard-deck-indicator">Card 1 of 8</span>
+                        <button class="close-modal-btn" id="btn-close-flashcards-modal">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-body" style="background-color:#faf5ff; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2rem; overflow:hidden; gap:2rem;">
+                    <!-- 3D Flashcard Container -->
+                    <div class="flashcard-container" id="flashcard-card-el" style="perspective:1000px; width:100%; max-width:420px; height:240px; cursor:pointer;">
+                        <div class="flashcard-inner" style="position:relative; width:100%; height:100%; text-align:center; transition:transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); transform-style:preserve-3d;">
+                            <!-- Front (Question) -->
+                            <div class="flashcard-front" style="position:absolute; width:100%; height:100%; backface-visibility:hidden; background-color:#ffffff; border:1px solid rgba(0,0,0,0.06); border-radius:16px; box-shadow:0 8px 20px rgba(0,0,0,0.03); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2rem; border-top:4px solid #ea580c;">
+                                <span style="font-size:0.65rem; color:#ea580c; font-weight:700; letter-spacing:0.5px; text-transform:uppercase; margin-bottom:0.75rem;">Question</span>
+                                <h4 id="flashcard-front-text" style="font-family:'Outfit'; font-size:1.15rem; font-weight:600; color:var(--text-primary); line-height:1.4;">Front text...</h4>
+                                <span style="font-size:0.65rem; color:var(--text-muted); margin-top:1.5rem; font-style:italic;">Click card to flip</span>
+                            </div>
+                            <!-- Back (Answer) -->
+                            <div class="flashcard-back" style="position:absolute; width:100%; height:100%; backface-visibility:hidden; background-color:#ffffff; border:1px solid rgba(0,0,0,0.06); border-radius:16px; box-shadow:0 8px 20px rgba(0,0,0,0.03); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2rem; border-top:4px solid var(--primary); transform:rotateY(180deg);">
+                                <span style="font-size:0.65rem; color:var(--primary); font-weight:700; letter-spacing:0.5px; text-transform:uppercase; margin-bottom:0.75rem;">Answer Definition</span>
+                                <p id="flashcard-back-text" style="font-size:0.85rem; color:var(--text-secondary); line-height:1.5; font-weight:550; max-height:150px; overflow-y:auto; width:100%;">Back text...</p>
+                                <span style="font-size:0.65rem; color:var(--text-muted); margin-top:1.5rem; font-style:italic;">Click card to flip back</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Navigation and progress buttons -->
+                    <div style="display:flex; gap:1rem; width:100%; justify-content:center; align-items:center;">
+                        <button class="player-btn" id="btn-flashcard-prev" style="background:white; color:var(--text-secondary); border:1px solid rgba(0,0,0,0.1); box-shadow:none;"><i data-lucide="arrow-left"></i></button>
+                        <button class="btn btn-primary" id="btn-flashcard-know" style="background:#e0f2f1; color:#004f50; border:none; padding:0.45rem 1.2rem; border-radius:100px; font-family:'Outfit'; font-weight:600; font-size:0.78rem; cursor:pointer;">I know this!</button>
+                        <button class="player-btn" id="btn-flashcard-next" style="background:white; color:var(--text-secondary); border:1px solid rgba(0,0,0,0.1); box-shadow:none;"><i data-lucide="arrow-right"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Modal -->
+        <div class="modal hidden" id="quiz-modal">
+            <div class="modal-backdrop" id="quiz-modal-backdrop"></div>
+            <div class="modal-box" style="width: 55vw; height: 75vh; max-width:700px;">
+                <div class="modal-header">
+                    <h3 style="font-family:'Outfit'; font-weight:700;"><i data-lucide="help-circle" style="width:18px; height:18px; vertical-align:middle; color:#0284c7; margin-right:0.4rem;"></i>Interactive Quiz</h3>
+                    <div class="modal-actions">
+                        <span style="font-size:0.75rem; font-weight:600; color:var(--text-muted);" id="quiz-progress-indicator">Question 1 of 5</span>
+                        <button class="close-modal-btn" id="btn-close-quiz-modal">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-body" style="background-color:#f0f9ff; display:flex; flex-direction:column; padding:2rem; overflow-y:auto; gap:1.25rem;">
+                    <!-- Question Display -->
+                    <div style="background:white; padding:1.25rem; border-radius:16px; border:1px solid rgba(0,0,0,0.04); box-shadow:var(--shadow-soft);">
+                        <h4 id="quiz-question-text" style="font-family:'Outfit'; font-size:1.05rem; font-weight:700; color:var(--text-primary); line-height:1.45;">Quiz Question?</h4>
+                    </div>
+                    <!-- Options container -->
+                    <div class="quiz-options-list" id="quiz-options-container" style="display:flex; flex-direction:column; gap:0.6rem;">
+                        <!-- Options generated here dynamically -->
+                    </div>
+                    <!-- Explanation block -->
+                    <div id="quiz-explanation-box" class="hidden" style="background:#e0f2fe; border:1px solid #bae6fd; border-radius:12px; padding:1rem; font-size:0.78rem; line-height:1.45; color:#0369a1;">
+                        <h5 style="font-weight:700; margin-bottom:0.25rem;"><i data-lucide="info" style="width:12px; height:12px; vertical-align:middle; margin-right:0.2rem;"></i>Grounded Explanation</h5>
+                        <p id="quiz-explanation-text">Explanation details...</p>
+                    </div>
+                    <!-- Quiz controls -->
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.5rem;">
+                        <button class="btn btn-primary" id="btn-quiz-submit" style="background:var(--primary); color:white; border:none; padding:0.55rem 1.5rem; border-radius:100px; font-family:'Outfit'; font-weight:600; font-size:0.8rem; cursor:pointer;">Submit Answer</button>
+                        <button class="btn hidden" id="btn-quiz-next" style="background:#0284c7; color:white; border:none; padding:0.55rem 1.5rem; border-radius:100px; font-family:'Outfit'; font-weight:600; font-size:0.8rem; cursor:pointer;">Next Question <i data-lucide="arrow-right" style="width:12px; height:12px; vertical-align:middle; margin-left:0.2rem;"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Infographic Modal -->
+        <div class="modal hidden" id="infographic-modal">
+            <div class="modal-backdrop" id="infographic-modal-backdrop"></div>
+            <div class="modal-box" style="width: 75vw; height: 80vh;">
+                <div class="modal-header">
+                    <h3 style="font-family:'Outfit'; font-weight:700;"><i data-lucide="bar-chart-2" style="width:18px; height:18px; vertical-align:middle; color:#c084fc; margin-right:0.4rem;"></i>Dynamic Concept Infographics</h3>
+                    <div class="modal-actions">
+                        <button class="close-modal-btn" id="btn-close-infographic-modal">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-body" style="background-color:#faf5ff; display:flex; flex-direction:column; padding:2rem; overflow-y:auto; gap:1.5rem;">
+                    <div style="text-align:center; max-width:600px; align-self:center; margin-bottom:1rem;">
+                        <h4 style="font-family:'Outfit'; font-weight:700; color:var(--text-primary); font-size:1.2rem; margin-bottom:0.25rem;">Knowledge Summary Infographics</h4>
+                        <p style="font-size:0.75rem; color:var(--text-muted);">Grounded parameters, stats, and logical concepts compiled dynamically from your active sources.</p>
+                    </div>
+                    <!-- Dynamic Grid of Stats -->
+                    <div class="infographic-grid" id="infographic-grid-container" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1.25rem; width:100%;">
+                        <!-- Dynamic infographic cards rendered here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Table Modal -->
+        <div class="modal hidden" id="datatable-modal">
+            <div class="modal-backdrop" id="datatable-modal-backdrop"></div>
+            <div class="modal-box" style="width: 75vw; height: 80vh;">
+                <div class="modal-header">
+                    <h3 style="font-family:'Outfit'; font-weight:700;"><i data-lucide="table" style="width:18px; height:18px; vertical-align:middle; color:#4b5563; margin-right:0.4rem;"></i>Grounded Data Table</h3>
+                    <div class="modal-actions">
+                        <button class="btn btn-primary" id="btn-datatable-export" style="background-color:var(--primary); border:none; color:white; padding:0.45rem 1rem; border-radius:100px; font-family:'Outfit'; font-weight:600; font-size:0.78rem; display:flex; align-items:center; gap:0.35rem; cursor:pointer;">
+                            <i data-lucide="download" style="width:12px; height:12px;"></i> Export to CSV
+                        </button>
+                        <button class="close-modal-btn" id="btn-close-datatable-modal">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-body" style="background-color:#ffffff; padding:0; display:flex; flex-direction:column; overflow:hidden;">
+                    <!-- Filter and search header -->
+                    <div style="background:#f8fafc; border-bottom:1px solid rgba(0,0,0,0.06); padding:0.75rem 1.5rem; display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-size:0.72rem; color:var(--text-muted); font-weight:600;" id="datatable-row-counter">Showing 0 rows</span>
+                        <div class="modal-search" style="background:white; border:1px solid rgba(0,0,0,0.1); width:200px;">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="datatable-search-input" placeholder="Search table..." style="width:100%;">
+                        </div>
+                    </div>
+                    <!-- Table wrapper -->
+                    <div style="flex-grow:1; overflow:auto; padding:1rem 1.5rem;">
+                        <table id="datatable-table-el" style="width:100%; border-collapse:collapse; text-align:left; font-size:0.8rem;">
+                            <!-- Header and rows generated here dynamically -->
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Main Client Script -->
+    <script src="/static/js/main.js"></script>
+</body>
+</html>
